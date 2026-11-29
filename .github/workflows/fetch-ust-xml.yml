@@ -1,0 +1,42 @@
+name: Fetch Treasury Par Yield Curve XML
+
+on:
+  schedule:
+    - cron: '0 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-ust-xml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download latest XML feed
+        run: |
+          mkdir -p data
+          URL_YM=$(TZ="America/New_York" date +%Y%m)
+          FILE_YM=$(TZ="America/New_York" date +%Y-%m)
+          FEED_URL="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value={URL_YM}"
+          TARGET_FILE="data/ustpy_${FILE_YM}.xml"
+
+          echo "Fetching ${FEED_URL} -> ${TARGET_FILE}"
+          curl -fsSL --retry 3 --max-time 45 "${FEED_URL}" -o temp_feed.xml
+
+          if grep -q "<entry>" temp_feed.xml; then
+            mv temp_feed.xml "${TARGET_FILE}"
+            echo "Saved valid XML data to ${TARGET_FILE}."
+          else
+            rm -f temp_feed.xml
+            echo "No <entry> records published yet for ${FILE_YM}; skipping update."
+          fi
+
+      - name: Commit and push updated XML if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update Treasury yield curve XML" && git push)
