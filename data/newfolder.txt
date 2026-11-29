@@ -1,1 +1,2 @@
 
+Create new file and type data/placeholder.txt in the filename box (typing a / automatically creates the data/ folder in GitHub),
