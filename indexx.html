@@ -9,7 +9,7 @@
 </script>  
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>US Treasury Par Yield Curve</title>
+  <title>US Treasury Yield Curve</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
   <style>
@@ -49,7 +49,7 @@
   </style>
 </head>
 <body>
-  <h1>US Treasury Par Yield Curve Rates</h1>
+  <h1>US Treasury Yield Curve Rates</h1>
   <div class="subtitle" id="status">Loading latest rates...</div>
   <div class="controls">
     <label for="datePicker"><strong>Compare Historical Date:</strong></label>
@@ -394,7 +394,7 @@
         const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'letter'});
         const img=_c1.toBase64Image('image/png',1);
         const w=pdf.internal.pageSize.getWidth()-80;
-        pdf.setFontSize(14);pdf.text('US Treasury Par Yield Curve Rates',40,35);
+        pdf.setFontSize(14);pdf.text('US Treasury Yield Curve Rates',40,35);
         pdf.addImage(img,'PNG',40,50,w,(_c1.height/_c1.width)*w);
         pdf.save(`treasury_yield_curve_${_lat.date}.pdf`);
       });
