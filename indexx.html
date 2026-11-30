@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KDL6S8CX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US Treasury Par Yield Curve</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#1e293b}
+    h1{margin-bottom:.25rem}
+    .subtitle{color:#64748b;font-size:.95rem;margin-bottom:1.5rem}
+    .controls{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;background:#f8fafc;padding:1rem;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:1rem}
+    input[type="date"]{padding:.45rem .65rem;border:1px solid #cbd5e1;border-radius:4px;font-family:inherit;font-size:.95rem}
+    input[type="checkbox"]{width:16px;height:16px;cursor:pointer;accent-color:#2563eb}
+    button{padding:.5rem .9rem;cursor:pointer;background:#0f172a;color:#fff;border:none;border-radius:4px;font-size:.9rem;font-weight:500}
+    button:hover{background:#334155}
+    button.secondary{background:#e2e8f0;color:#1e293b}
+    button.secondary:hover{background:#cbd5e1}
+    button.preset-btn{padding:.42rem .65rem;font-size:.84rem}
+    button.preset-btn.active{background:#1e3a8a;color:#fff;box-shadow:inset 0 0 0 1px #1e40af}
+    button.preset-btn:disabled{opacity:.45;cursor:not-allowed}
+    #feedback{font-size:.88rem;color:#0369a1;margin-left:auto}
+    .pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.25rem;min-height:28px}
+    .pill{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .65rem;border-radius:999px;font-size:.85rem;font-weight:500;color:#fff}
+    .pill button{background:none;border:none;color:#fff;font-weight:700;padding:0 .2rem;cursor:pointer;font-size:1rem;line-height:1}
+    .chart-box{position:relative;height:420px;margin-bottom:2.5rem;background-color:#fff}
+    .banner-slot{width:728px;max-width:100%;height:90px;margin:0 auto 2rem auto;background-color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .banner-slot img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+    .basis-chart-box{position:relative;height:320px;margin-top:1.5rem;margin-bottom:2.5rem;padding:1rem;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+    .hidden{display:none}
+    table{width:100%;border-collapse:collapse;font-size:.88rem;overflow-x:auto;display:block}
+    th,td{padding:.65rem .75rem;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+    th:first-child,td:first-child{text-align:center}
+    th:nth-child(2),td:nth-child(2){text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+    th{background:#f8fafc;color:#334155}
+    tr.selected-row td{background:#eff6ff;font-weight:700}
+    tr.spread-row td{background:#f8fafc;font-weight:700;border-top:2px solid #cbd5e1}
+    .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45rem}
+    .pos{color:#16a34a}
+    .neg{color:#dc2626}
+    .table-actions{margin-top:1rem;margin-bottom:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+  </style>
+</head>
+<body>
+  <h1>US Treasury Par Yield Curve Rates</h1>
+  <div class="subtitle" id="status">Loading latest rates...</div>
+  <div class="controls">
+    <label for="datePicker"><strong>Compare Historical Date:</strong></label>
+    <input type="date" id="datePicker">
+    <button id="addDateBtn">Add Date to Chart</button>
+    <div id="presetGroup" style="display:inline-flex;flex-wrap:wrap;gap:.35rem;">
+      <button type="button" class="secondary preset-btn" data-preset="1W" title="1 Week Ago">1W</button>
+      <button type="button" class="secondary preset-btn" data-preset="1M" title="1 Month Ago">1M</button>
+      <button type="button" class="secondary preset-btn" data-preset="3M" title="3 Months Ago">3M</button>
+      <button type="button" class="secondary preset-btn" data-preset="6M" title="6 Months Ago">6M</button>
+      <button type="button" class="secondary preset-btn" data-preset="1Y" title="1 Year Ago">1Y</button>
+      <button type="button" class="secondary preset-btn" data-preset="YTD" title="Year-to-Date">YTD</button>
+    </div>
+    <button id="copyLinkBtn" class="secondary">Copy Share Link</button>
+    <button id="clearBtn" class="secondary">Clear Comparisons</button>
+    <button id="exportPngBtn" class="secondary">Save Chart (PNG)</button>
+    <button id="exportPdfBtn" class="secondary">Save Chart (PDF)</button>
+    <span id="feedback"></span>
+    <div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.25rem;">
+      <button id="toggleGrayBtn" class="secondary" style="padding:.35rem .65rem;font-size:.82rem;">Grayscale Lines</button>
+      <button id="toggleBgBtn" class="secondary" style="padding:.35rem .65rem;font-size:.82rem;">Hide Background</button>
+      <button id="toggleBannerBtn" class="secondary" style="padding:.35rem .65rem;font-size:.82rem;">Hide Banner</button>
+      <button id="toggleZeroBtn" class="secondary" style="padding:.35rem .65rem;font-size:.82rem;">Start Y-Axis at 0%</button>
+    </div>
+  </div>
+  <div class="pills" id="activePills"></div>
+  <div class="chart-box"><canvas id="yieldChart"></canvas></div>
+  <div id="bannerContainer" class="banner-slot"> <b>United States Treasury interest rates as provided by the</b>
+    <a href="https://home.treasury.gov/" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">
+      <img src="USTreas_logo.png" alt="U.S. Department of the Treasury" onerror="this.parentElement.parentElement.style.display='none'">
+    </a>
+  </div>
+  <h2>Plotted Yield Curves Summary (%)</h2>
+  <p style="font-size:.85rem;color:#64748b;margin-top:-.5rem;">Check any 2 dates below to calculate the basis-point difference (Newer Date minus Older Date).</p>
+  <table id="ratesTable"><thead></thead><tbody></tbody></table>
+  <div class="table-actions">
+    <button id="toggleBasisChartBtn" class="secondary" disabled>Plot Days change in rates</button>
+    <button id="exportCsvBtn" class="secondary">Export Table (CSV)</button>
+    <button id="exportExcelBtn" class="secondary">Export Table (Excel)</button>
+    <span id="basisHint" style="font-size:.85rem;color:#64748b;">Select 2 dates in the table to enable basis chart.</span>
+  </div>
+  <div id="basisChartContainer" class="basis-chart-box hidden"><canvas id="basisChart"></canvas></div>
+  <footer style="margin-top:3rem;padding-top:1rem;border-top:1px solid #e2e8f0;font-size:.78rem;color:#94a3b8;line-height:1.6;">
+    <div>Data Source: US Department of the Treasury <span id="dataDateRange"></span></div>
+    <div>Picture Source: OpenClipart</div>
+  </footer>
+
+  <script>
+    (()=>{
+
+      document.addEventListener('keydown',e=>{
+        if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&(e.key==='I'||e.key==='J'||e.key==='C'))||(e.ctrlKey&&e.key==='u')){
+          e.preventDefault();
+        }
+      });
+
+      const _M=[
+        {tag:'BC_1MONTH',label:'1 Mo',x:0},{tag:'BC_1_5MONTH',label:'1.5 Mo',x:1},
+        {tag:'BC_2MONTH',label:'2 Mo',x:2},{tag:'BC_3MONTH',label:'3 Mo',x:3},
+        {tag:'BC_4MONTH',label:'4 Mo',x:4},{tag:'BC_6MONTH',label:'6 Mo',x:5},
+        {tag:'BC_1YEAR',label:'1 Yr',x:6},{tag:'BC_2YEAR',label:'2 Yr',x:8.5},
+        {tag:'BC_3YEAR',label:'3 Yr',x:11},{tag:'BC_5YEAR',label:'5 Yr',x:13.5},
+        {tag:'BC_7YEAR',label:'7 Yr',x:16},{tag:'BC_10YEAR',label:'10 Yr',x:18.5},
+        {tag:'BC_20YEAR',label:'20 Yr',x:23},{tag:'BC_30YEAR',label:'30 Yr',x:27.5}
+      ];
+      const _XL=Object.fromEntries(_M.map(m=>[m.x,m.label]));
+      const _CC=['#dc2626','#16a34a','#d97706','#9333ea','#0891b2','#db2777'];
+      const _GP=[
+        {color:'#374151',dash:new Array(6,4)},{color:'#6b7280',dash:new Array(2,3)},
+        {color:'#1f2937',dash:new Array(10,4,2,4)},{color:'#9ca3af',dash:new Array(8,3)},
+        {color:'#4b5563',dash:new Array(3,3)},{color:'#111827',dash:new Array()}
+      ];
+      const _MIN_D='2025-01-01';
+      const _BAN_ON=true;
+      const _WM=String.fromCharCode(103,52,49,56,57,56,50,56);
+
+      let _c1=null,_c2=null,_lat=null,_cmp=[],_chk=[],_sb=false,_z0=false,_gr=false,_hb=false;
+      let _pre={},_pmd={};
+      const _fmc={};
+
+      async function _fp(p){
+        if(_fmc[p])return _fmc[p];
+        const r=await fetch(p);
+        if(!r.ok)throw new Error(`Could not find ${p} (HTTP ${r.status})`);
+        const t=await r.text();
+        const d=new DOMParser().parseFromString(t,'text/xml');
+        const es=Array.from(d.getElementsByTagName('entry'));
+        const out=es.map(e=>{
+          const gv=g=>{const l=e.getElementsByTagNameNS('*',g);return l.length>0?l.item(0).textContent.trim():null};
+          const dt=(gv('NEW_DATE')||'').split('T').at(0);
+          const rt={};
+          _M.forEach(m=>{const v=parseFloat(gv(m.tag));rt[m.tag]=isNaN(v)?null:v});
+          return{date:dt,rates:rt};
+        }).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
+        _fmc[p]=out;
+        return out;
+      }
+
+      function _pym(ym){
+        const p=ym.split('-');
+        let y=parseInt(p.at(0),10),m=parseInt(p.at(1),10)-1;
+        if(m===0){m=12;y-=1}
+        return`${y}-${String(m).padStart(2,'0')}`;
+      }
+
+      function _su(){
+        const b=window.location.pathname;
+        if(_cmp.length===0){window.history.replaceState(null,'',b)}
+        else{window.history.replaceState(null,'',`${b}?${_cmp.map(e=>e.actualDate).join(',')}`)}
+      }
+
+      async function _acd(td,sil=false){
+        const fb=document.getElementById('feedback');
+        if(!td||!/^\d{4}-\d{2}-\d{2}$/.test(td))return;
+        const ym=td.slice(0,7);
+        const pf=`./data/ustpy_${ym}.xml`;
+        try{
+          if(!sil)fb.textContent=`Searching ${pf}...`;
+          let rows=await _fp(pf);
+          let vd=rows.filter(r=>r.date<=td);
+          if(vd.length===0){
+            try{const pr=await _fp(`./data/ustpy_${_pym(ym)}.xml`);vd=pr.filter(r=>r.date<=td)}catch(_){}
+          }
+          if(vd.length===0){if(!sil)fb.textContent=`No business day found on or before ${td}.`;return}
+          const m=vd[vd.length-1];
+          if(m.date===_lat.date){if(!sil)fb.textContent=`${m.date} is already plotted as the Latest curve.`;return}
+          if(_cmp.some(e=>e.actualDate===m.date)){if(!sil)fb.textContent=`${m.date} is already on the chart.`;return}
+          const col=_CC[_cmp.length%_CC.length];
+          _cmp.push({requestedDate:td,actualDate:m.date,rates:m.rates,color:col});
+          if(_chk.length<2&&!_chk.includes(m.date))_chk.push(m.date);
+          if(!sil)fb.textContent=m.date!==td?`${td} was a non-trading day; plotted ${m.date}.`:`Added ${m.date}.`;
+          _su();
+          _ra();
+        }catch(err){if(!sil)fb.textContent=err.message}
+      }
+
+      window._rc=function(ad){
+        _cmp=_cmp.filter(e=>e.actualDate!==ad);
+        _chk=_chk.filter(d=>d!==ad);
+        _su();
+        _ra();
+      };
+
+      window._tc=function(ds){
+        if(_chk.includes(ds)){_chk=_chk.filter(d=>d!==ds)}
+        else{if(_chk.length>=2)_chk.shift();_chk.push(ds)}
+        _rt();
+        _ubc();
+      };
+
+      function _cpt(ad){
+        const p=ad.split('-');
+        const y=parseInt(p.at(0),10),m=parseInt(p.at(1),10)-1,d=parseInt(p.at(2),10);
+        const sh=(dd,md,yd)=>{
+          const dt=new Date(y-yd,m-md,d-dd);
+          return`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+        };
+        _pre={'1W':sh(7,0,0),'1M':sh(0,1,0),'3M':sh(0,3,0),'6M':sh(0,6,0),'1Y':sh(0,0,1),'YTD':`${y}-01-01`};
+        document.querySelectorAll('.preset-btn').forEach(b=>{
+          const t=_pre[b.dataset.preset];
+          b.disabled=!t||t<_MIN_D;
+        });
+      }
+
+      function _spb(){
+        document.querySelectorAll('.preset-btn').forEach(b=>{
+          const k=b.dataset.preset,t=_pre[k],r=_pmd[k];
+          b.classList.toggle('active',_cmp.some(e=>e.requestedDate===t||(r&&e.actualDate===r)));
+        });
+      }
+
+      async function _tp(k){
+        const t=_pre[k];
+        if(!t)return;
+        const r=_pmd[k];
+        const ex=_cmp.find(e=>e.requestedDate===t||(r&&e.actualDate===r));
+        if(ex){window._rc(ex.actualDate);document.getElementById('feedback').textContent=`Removed ${k} (${ex.actualDate}).`;return}
+        await _acd(t);
+        const ad=_cmp.find(e=>e.requestedDate===t);
+        if(ad){_pmd[k]=ad.actualDate;_spb()}
+      }
+
+      function _gls(){return{color:_gr?'#000':'#2563eb',bg:_gr?'rgba(0,0,0,.08)':'rgba(37,99,235,.08)',dash:new Array()}}
+      function _gcs(it,i){return _gr?_GP.at(i%_GP.length):{color:it.color,dash:new Array()}}
+
+      function _gape(){
+        const ls=_gls();
+        return[
+          {actualDate:_lat.date,displayLabel:`${_lat.date} (Latest)`,rates:_lat.rates,color:ls.color},
+          ..._cmp.map((c,i)=>({actualDate:c.actualDate,displayLabel:c.actualDate,rates:c.rates,color:_gcs(c,i).color}))
+        ];
+      }
+
+      function _gsp(){
+        if(_chk.length!==2)return null;
+        const all=_gape();
+        const a=all.find(e=>e.actualDate===_chk.at(0));
+        const b=all.find(e=>e.actualDate===_chk.at(1));
+        if(!a||!b)return null;
+        return a.actualDate>=b.actualDate?{newer:a,older:b}:{newer:b,older:a};
+      }
+
+      function _ra(){_rp();_rc1();_rt();_ubc();_spb()}
+
+      function _rp(){
+        document.getElementById('activePills').innerHTML=_cmp.map((it,i)=>{
+          const s=_gcs(it,i);
+          return`<span class="pill" style="background:${s.color};">${it.actualDate}${it.requestedDate!==it.actualDate?` (req: ${it.requestedDate})`:''}<button onclick="_rc('${it.actualDate}')" title="Remove">&times;</button></span>`;
+        }).join('');
+      }
+
+      function _bp(ro){return _M.filter(m=>ro[m.tag]!==null).map(m=>({x:m.x,y:ro[m.tag],label:m.label}))}
+
+      const _bi=new Image();
+      _bi.src='./edit_nyc.svg';
+      _bi.onload=()=>{if(_c1)_c1.draw()};
+
+      const _bgp={
+        id:'bgp',
+        beforeDraw(ch){
+          const{ctx,width,height,chartArea}=ch;
+          ctx.save();ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.restore();
+          if(!chartArea)return;
+          const pw=chartArea.right-chartArea.left;
+          if(!_hb&&_bi.complete&&_bi.naturalWidth){
+            const dh=pw*(_bi.naturalHeight/_bi.naturalWidth);
+            ctx.save();ctx.beginPath();ctx.rect(chartArea.left,chartArea.top,pw,chartArea.bottom-chartArea.top);ctx.clip();
+            ctx.filter='grayscale(100%)';ctx.globalAlpha=0.06;
+            ctx.drawImage(_bi,chartArea.left,chartArea.bottom-dh,pw,dh);ctx.restore();
+          }
+        },
+        afterDatasetsDraw(ch){
+          const{ctx,chartArea}=ch;
+          if(!chartArea)return;
+          ctx.save();ctx.font='600 11px system-ui,-apple-system,sans-serif';
+          ctx.fillStyle='rgba(100,116,139,0.45)';ctx.textAlign='right';ctx.textBaseline='bottom';
+          ctx.fillText(_WM,chartArea.right-8,chartArea.bottom-6);ctx.restore();
+        }
+      };
+
+      function _rc1(){
+        const ctx=document.getElementById('yieldChart').getContext('2d');
+        const ls=_gls();
+        const ds=[{label:`Latest (${_lat.date})`,data:_bp(_lat.rates),borderColor:ls.color,backgroundColor:ls.bg,borderDash:ls.dash,borderWidth:3,pointRadius:4,tension:.2}];
+        _cmp.forEach((it,i)=>{
+          const s=_gcs(it,i);
+          ds.push({label:it.actualDate,data:_bp(it.rates),borderColor:s.color,backgroundColor:s.color,borderDash:s.dash,borderWidth:2.2,pointRadius:3.5,tension:.2});
+        });
+        if(_c1)_c1.destroy();
+        _c1=new Chart(ctx,{
+          type:'line',data:{datasets:ds},plugins:[_bgp],
+          options:{
+            responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',axis:'x',intersect:false},
+            plugins:{tooltip:{callbacks:{title:it=>it.length?it.at(0).raw.label:''}}},
+            scales:{
+              x:{type:'linear',min:0,max:27.5,afterBuildTicks:ax=>{ax.ticks=_M.map(m=>({value:m.x}))},ticks:{autoSkip:false,maxRotation:45,minRotation:0,callback:v=>_XL[v]||''},grid:{color:'rgba(226,232,240,.8)'}},
+              y:{min:_z0?0:undefined,title:{display:true,text:'Yield (%)'}}
+            }
+          }
+        });
+      }
+
+      function _rt(){
+        const th=document.querySelector('#ratesTable thead'),tb=document.querySelector('#ratesTable tbody');
+        th.innerHTML=`<tr><th>Compare</th><th>Date</th>${_M.map(m=>`<th>${m.label}</th>`).join('')}</tr>`;
+        let h=_gape().map(r=>{
+          const ck=_chk.includes(r.actualDate);
+          return`<tr class="${ck?'selected-row':''}"><td><input type="checkbox" ${ck?'checked':''} onchange="_tc('${r.actualDate}')"></td><td><span class="dot" style="background:${r.color};"></span>${r.displayLabel}</td>${_M.map(m=>`<td>${r.rates[m.tag]!==null?r.rates[m.tag].toFixed(2):'N/A'}</td>`).join('')}</tr>`;
+        }).join('');
+        const pr=_gsp();
+        if(pr){
+          const dc=_M.map(m=>{
+            const c=pr.newer.rates[m.tag],o=pr.older.rates[m.tag];
+            if(c===null||o===null)return'<td>N/A</td>';
+            const bps=Math.round((c-o)*100);
+            return`<td class="${bps>0?'pos':(bps<0?'neg':'')}">${bps>0?'+':''}${bps} bps</td>`;
+          }).join('');
+          h+=`<tr class="spread-row"><td>—</td><td>Basis (${pr.newer.actualDate} vs ${pr.older.actualDate})</td>${dc}</tr>`;
+        }
+        tb.innerHTML=h;
+      }
+
+      function _ubc(){
+        const btn=document.getElementById('toggleBasisChartBtn'),hint=document.getElementById('basisHint'),cnt=document.getElementById('basisChartContainer');
+        const pr=_gsp();
+        if(!pr){btn.disabled=true;btn.textContent='Plot Days change in rates';hint.textContent=`Select ${2-_chk.length} more date(s) in the table to enable basis chart.`;_sb=false;cnt.classList.add('hidden');return}
+        btn.disabled=false;hint.textContent=`Comparing ${pr.newer.actualDate} minus ${pr.older.actualDate}`;btn.textContent=_sb?'Hide Days change in rates':'Plot Days change in rates';
+        if(_sb){cnt.classList.remove('hidden');_rc2(pr)}else{cnt.classList.add('hidden')}
+      }
+
+      function _rc2(pr){
+        const ctx=document.getElementById('basisChart').getContext('2d');
+        const pts=_M.filter(m=>pr.newer.rates[m.tag]!==null&&pr.older.rates[m.tag]!==null).map(m=>({x:m.x,y:Math.round((pr.newer.rates[m.tag]-pr.older.rates[m.tag])*100),label:m.label}));
+        if(_c2)_c2.destroy();
+        _c2=new Chart(ctx,{
+          type:'bar',
+          data:{datasets:[{label:`Rate Change in bps (${pr.newer.actualDate} vs ${pr.older.actualDate})`,data:pts,backgroundColor:pts.map(p=>p.y>=0?'rgba(22,163,74,.75)':'rgba(220,38,38,.75)'),borderColor:pts.map(p=>p.y>=0?'#16a34a':'#dc2626'),borderWidth:1.5,barThickness:18}]},
+          options:{
+            responsive:true,maintainAspectRatio:false,
+            plugins:{tooltip:{callbacks:{title:it=>it.length?it.at(0).raw.label:'',label:it=>`${it.raw.y>0?'+':''}${it.raw.y} bps`}}},
+            scales:{
+              x:{type:'linear',min:-0.5,max:28,afterBuildTicks:ax=>{ax.ticks=_M.map(m=>({value:m.x}))},ticks:{autoSkip:false,maxRotation:45,minRotation:0,callback:v=>_XL[v]||''},grid:{color:'rgba(226,232,240,.8)'}},
+              y:{title:{display:true,text:'Change (bps)'}}
+            }
+          }
+        });
+      }
+
+      function _ber(){
+        const headers=['Date',..._M.map(m=>m.label)];
+        const rows=_gape().map(r=>[r.displayLabel,..._M.map(m=>r.rates[m.tag]!==null?r.rates[m.tag].toFixed(2):'N/A')]);
+        const pr=_gsp();
+        if(pr){
+          rows.push([`Basis (${pr.newer.actualDate} vs ${pr.older.actualDate})`,..._M.map(m=>{
+            const c=pr.newer.rates[m.tag],o=pr.older.rates[m.tag];
+            if(c===null||o===null)return'N/A';
+            const bps=Math.round((c-o)*100);
+            return`${bps>0?'+':''}${bps} bps`;
+          })]);
+        }
+        return{headers,rows};
+      }
+
+      function _tfd(c,fn,mt){
+        const b=new Blob([c],{type:mt}),u=URL.createObjectURL(b),a=document.createElement('a');
+        a.href=u;a.download=fn;a.click();URL.revokeObjectURL(u);
+      }
+
+      function _fpe(ymd){
+        const p=ymd.split('-');
+        return new Date(parseInt(p.at(0),10),parseInt(p.at(1),10)-1,parseInt(p.at(2),10)).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+      }
+
+      document.getElementById('exportPngBtn').addEventListener('click',()=>{
+        if(!_c1)return;
+        const a=document.createElement('a');a.download=`treasury_yield_curve_${_lat.date}.png`;a.href=_c1.toBase64Image('image/png',1);a.click();
+      });
+
+      document.getElementById('exportPdfBtn').addEventListener('click',()=>{
+        if(!_c1||!window.jspdf)return;
+        const{jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'letter'});
+        const img=_c1.toBase64Image('image/png',1);
+        const w=pdf.internal.pageSize.getWidth()-80;
+        pdf.setFontSize(14);pdf.text('US Treasury Par Yield Curve Rates',40,35);
+        pdf.addImage(img,'PNG',40,50,w,(_c1.height/_c1.width)*w);
+        pdf.save(`treasury_yield_curve_${_lat.date}.pdf`);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click',()=>{
+        const{headers,rows}=_ber();
+        const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+        _tfd(csv,`treasury_rates_${_lat.date}.csv`,'text/csv;charset=utf-8;');
+      });
+
+      document.getElementById('exportExcelBtn').addEventListener('click',()=>{
+        const{headers,rows}=_ber();
+        const hr='<tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr>';
+        const br=rows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+        const html=['<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><'+'/head><body><table border="1">',`<thead>${hr}<`+'/thead>',`<tbody>${br}<`+'/tbody><'+'/table><'+'/body><'+'/html>'].join('');
+        _tfd(html,`treasury_rates_${_lat.date}.xls`,'application/vnd.ms-excel');
+      });
+
+      document.getElementById('toggleGrayBtn').addEventListener('click',e=>{_gr=!_gr;e.target.textContent=_gr?'Color Lines':'Grayscale Lines';_ra()});
+      document.getElementById('toggleBgBtn').addEventListener('click',e=>{_hb=!_hb;e.target.textContent=_hb?'Show Background':'Hide Background';_rc1()});
+      document.getElementById('toggleZeroBtn').addEventListener('click',e=>{_z0=!_z0;e.target.textContent=_z0?'Auto-Zoom Y-Axis':'Start Y-Axis at 0%';_rc1()});
+
+      const _be=document.getElementById('bannerContainer'),_tbb=document.getElementById('toggleBannerBtn');
+      if(!_BAN_ON){_be.classList.add('hidden');_tbb.classList.add('hidden')}
+      else{_tbb.addEventListener('click',()=>{const h=_be.classList.toggle('hidden');_tbb.textContent=h?'Show Banner':'Hide Banner'})}
+
+      document.querySelectorAll('.preset-btn').forEach(b=>b.addEventListener('click',()=>_tp(b.dataset.preset)));
+      document.getElementById('addDateBtn').addEventListener('click',()=>_acd(document.getElementById('datePicker').value));
+      document.getElementById('toggleBasisChartBtn').addEventListener('click',()=>{_sb=!_sb;_ubc()});
+      document.getElementById('copyLinkBtn').addEventListener('click',async()=>{
+        try{await navigator.clipboard.writeText(window.location.href);document.getElementById('feedback').textContent='Shareable URL copied to clipboard!'}
+        catch(_){document.getElementById('feedback').textContent='Copy the URL directly from your address bar.'}
+      });
+      document.getElementById('clearBtn').addEventListener('click',()=>{
+        _cmp=[];_chk=_lat?[_lat.date]:[];_sb=false;document.getElementById('feedback').textContent='';_su();_ra();
+      });
+
+      (async()=>{
+        const se=document.getElementById('status');
+        const n=new Date();
+        const cym=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+        let af=`./data/ustpy_${cym}.xml`;
+        try{
+          let lr;
+          try{lr=await _fp(af)}catch(_){af=`./data/ustpy_${_pym(cym)}.xml`;lr=await _fp(af)}
+          if(!lr.length)throw new Error(`${af} contains no entries.`);
+          _lat=lr[lr.length-1];
+          _chk=[_lat.date];
+          se.style.display='none';
+          const pk=document.getElementById('datePicker');
+          pk.min=_MIN_D;pk.max=_lat.date;pk.value=_lat.date;
+          const re=document.getElementById('dataDateRange');
+          if(re)re.textContent=`(${_fpe(_MIN_D)} - ${_fpe(_lat.date)})`;
+          _cpt(_lat.date);
+          _ra();
+
+          const rq=decodeURIComponent(window.location.search.replace(/^\?/,'')).trim();
+          if(rq){
+            const qd=rq.split(',').map(d=>d.trim()).filter(Boolean);
+            if(typeof gtag==='function'&&qd.length){
+              gtag('event','shared_link_load',{shared_dates:qd.join(','),date_count:qd.length});
+            }
+            for(const ds of qd)await _acd(ds,true);
+          }
+
+        }catch(err){se.textContent=`Error: ${err.message}`}
+      })();
+
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn || typeof gtag !== 'function') return;
+        const label = btn.dataset.preset || btn.id || btn.textContent.trim();
+        const extra = btn.id === 'addDateBtn' ? document.getElementById('datePicker').value : undefined;
+        gtag('event', 'ui_action', {
+          action_name: label,
+          selected_value: extra
+        });
+      });
+
+    })();
+  </script>
+</body>
+</html>
