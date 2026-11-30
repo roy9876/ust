@@ -20,7 +20,7 @@ jobs:
           mkdir -p data
           URL_YM=$(TZ="America/New_York" date +%Y%m)
           FILE_YM=$(TZ="America/New_York" date +%Y-%m)
-          FEED_URL="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value={URL_YM}"
+          FEED_URL="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=${URL_YM}"
           TARGET_FILE="data/ustpy_${FILE_YM}.xml"
 
           echo "Fetching ${FEED_URL} -> ${TARGET_FILE}"
